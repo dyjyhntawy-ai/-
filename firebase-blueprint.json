@@ -1,0 +1,120 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Roastery catalog item with barcode, pricing, weight, and stock.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["seeds", "popcorn", "chips", "bundles"] },
+        "barcode": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[0-9A-Za-z\\-]+$" },
+        "price": { "type": "number" },
+        "weight": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "stock": { "type": "number" },
+        "imageKey": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 400 },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "barcode", "price", "weight", "stock", "imageKey", "description", "featured", "createdAt", "updatedAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Shop location coordinates and distance-based delivery pricing configuration.",
+      "type": "object",
+      "properties": {
+        "shopName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "shopPhone": { "type": "string", "maxLength": 30 },
+        "shopAddress": { "type": "string", "maxLength": 200 },
+        "shopLat": { "type": "number" },
+        "shopLng": { "type": "number" },
+        "tier1Km": { "type": "number" },
+        "tier1Fee": { "type": "number" },
+        "tier2Km": { "type": "number" },
+        "tier2Fee": { "type": "number" },
+        "tier3Km": { "type": "number" },
+        "tier3Fee": { "type": "number" },
+        "perKmFee": { "type": "number" },
+        "roadFactor": { "type": "number" },
+        "freeDeliveryThreshold": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopName", "shopPhone", "shopAddress", "shopLat", "shopLng", "tier1Km", "tier1Fee", "tier2Km", "tier2Fee", "tier3Km", "tier3Fee", "perKmFee", "roadFactor", "freeDeliveryThreshold", "updatedAt"]
+    },
+    "CustomerProfile": {
+      "title": "CustomerProfile",
+      "description": "Customer record tracking purchase count, total spend, and saved exact delivery location.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 24 },
+        "email": { "type": "string", "maxLength": 120 },
+        "purchaseCount": { "type": "number" },
+        "totalSpent": { "type": "number" },
+        "savedDistrict": { "type": "string", "maxLength": 120 },
+        "savedLandmark": { "type": "string", "maxLength": 240 },
+        "savedNotes": { "type": "string", "maxLength": 300 },
+        "savedLat": { "type": "number" },
+        "savedLng": { "type": "number" },
+        "savedDistanceKm": { "type": "number" },
+        "savedAccuracyMeters": { "type": "number" },
+        "lastOrderNumber": { "type": "string", "maxLength": 40 },
+        "lastOrderAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "phone", "email", "purchaseCount", "totalSpent", "savedDistrict", "savedLandmark", "savedNotes", "savedLat", "savedLng", "savedDistanceKm", "savedAccuracyMeters", "lastOrderNumber", "lastOrderAt", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order with line items, barcode, exact delivery location, distance, fee, and purchase sequence number.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "orderBarcode": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[0-9A-Za-z\\-]+$" },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "customerPhone": { "type": "string", "minLength": 6, "maxLength": 24 },
+        "customerPurchaseNumber": { "type": "number" },
+        "district": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "landmark": { "type": "string", "maxLength": 240 },
+        "deliveryNotes": { "type": "string", "maxLength": 300 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "accuracyMeters": { "type": "number" },
+        "distanceKm": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "discount": { "type": "number" },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "preparing", "out_for_delivery", "delivered", "cancelled"] },
+        "paymentMethod": { "type": "string", "enum": ["cod"] },
+        "items": { "type": "array" },
+        "itemCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "orderBarcode", "customerId", "customerName", "customerPhone", "customerPurchaseNumber", "district", "landmark", "deliveryNotes", "lat", "lng", "accuracyMeters", "distanceKm", "subtotal", "deliveryFee", "discount", "total", "status", "paymentMethod", "items", "itemCount", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public roastery catalog with barcodes and pricing; admin write-only."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Store location and delivery pricing configuration."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerProfile" },
+      "description": "Private customer PII, saved delivery location, and cumulative purchase count."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders with exact delivery coordinates, fee breakdown, and purchase sequence."
+    }
+  }
+}

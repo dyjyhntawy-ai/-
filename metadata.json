@@ -1,0 +1,6 @@
+{
+  "name": "محمصة الكرم — حب وشامية وجبس",
+  "description": "متجر إلكتروني ونظام طلبات متكامل لبيع الحب والمكسرات والشامية والجبس مع ميزة الباركود وسلة تسوق ذكية تحسب تكلفة التوصيل بدقة حسب موقع الزبون وتتبع عدد مرات الشراء لكل زبون.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

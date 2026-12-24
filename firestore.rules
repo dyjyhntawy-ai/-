@@ -1,0 +1,277 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Security Primitives ----------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'dyjyhntawy@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isNonNegNumber(val) {
+      return (val is int || val is float) && val >= 0;
+    }
+
+    function isPositiveNumber(val) {
+      return (val is int || val is float) && val > 0;
+    }
+
+    function isValidCoord(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'name', 'category', 'barcode', 'price', 'weight', 'stock',
+          'imageKey', 'description', 'featured', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'category', 'barcode', 'price', 'weight', 'stock',
+          'imageKey', 'description', 'featured', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.category is string && data.category in ['seeds', 'popcorn', 'chips', 'bundles']
+        && data.barcode is string && data.barcode.size() >= 4 && data.barcode.size() <= 32 && data.barcode.matches('^[0-9A-Za-z\\-]+$')
+        && isPositiveNumber(data.price) && data.price <= 10000000
+        && data.weight is string && data.weight.size() >= 1 && data.weight.size() <= 40
+        && isNonNegNumber(data.stock) && data.stock <= 1000000
+        && data.imageKey is string && data.imageKey.size() >= 1 && data.imageKey.size() <= 80
+        && data.description is string && data.description.size() <= 400
+        && data.featured is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+          'shopName', 'shopPhone', 'shopAddress', 'shopLat', 'shopLng',
+          'tier1Km', 'tier1Fee', 'tier2Km', 'tier2Fee', 'tier3Km', 'tier3Fee',
+          'perKmFee', 'roadFactor', 'freeDeliveryThreshold', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'shopName', 'shopPhone', 'shopAddress', 'shopLat', 'shopLng',
+          'tier1Km', 'tier1Fee', 'tier2Km', 'tier2Fee', 'tier3Km', 'tier3Fee',
+          'perKmFee', 'roadFactor', 'freeDeliveryThreshold', 'updatedAt'
+        ])
+        && data.shopName is string && data.shopName.size() >= 2 && data.shopName.size() <= 100
+        && data.shopPhone is string && data.shopPhone.size() <= 30
+        && data.shopAddress is string && data.shopAddress.size() <= 200
+        && isValidCoord(data.shopLat, -90, 90)
+        && isValidCoord(data.shopLng, -180, 180)
+        && isNonNegNumber(data.tier1Km) && data.tier1Km <= 200
+        && isNonNegNumber(data.tier1Fee) && data.tier1Fee <= 500000
+        && isNonNegNumber(data.tier2Km) && data.tier2Km <= 200
+        && isNonNegNumber(data.tier2Fee) && data.tier2Fee <= 500000
+        && isNonNegNumber(data.tier3Km) && data.tier3Km <= 500
+        && isNonNegNumber(data.tier3Fee) && data.tier3Fee <= 500000
+        && isNonNegNumber(data.perKmFee) && data.perKmFee <= 100000
+        && isPositiveNumber(data.roadFactor) && data.roadFactor <= 5
+        && isNonNegNumber(data.freeDeliveryThreshold) && data.freeDeliveryThreshold <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll([
+          'uid', 'name', 'phone', 'email', 'purchaseCount', 'totalSpent',
+          'savedDistrict', 'savedLandmark', 'savedNotes', 'savedLat', 'savedLng',
+          'savedDistanceKm', 'savedAccuracyMeters', 'lastOrderNumber', 'lastOrderAt',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'phone', 'email', 'purchaseCount', 'totalSpent',
+          'savedDistrict', 'savedLandmark', 'savedNotes', 'savedLat', 'savedLng',
+          'savedDistanceKm', 'savedAccuracyMeters', 'lastOrderNumber', 'lastOrderAt',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 24
+        && data.email is string && data.email.size() <= 120
+        && isNonNegNumber(data.purchaseCount) && data.purchaseCount <= 100000
+        && isNonNegNumber(data.totalSpent) && data.totalSpent <= 1000000000
+        && data.savedDistrict is string && data.savedDistrict.size() <= 120
+        && data.savedLandmark is string && data.savedLandmark.size() <= 240
+        && data.savedNotes is string && data.savedNotes.size() <= 300
+        && isValidCoord(data.savedLat, -90, 90)
+        && isValidCoord(data.savedLng, -180, 180)
+        && isNonNegNumber(data.savedDistanceKm) && data.savedDistanceKm <= 1000
+        && isNonNegNumber(data.savedAccuracyMeters) && data.savedAccuracyMeters <= 100000
+        && data.lastOrderNumber is string && data.lastOrderNumber.size() <= 40
+        && data.lastOrderAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'orderBarcode', 'customerId', 'customerName', 'customerPhone',
+          'customerPurchaseNumber', 'district', 'landmark', 'deliveryNotes',
+          'lat', 'lng', 'accuracyMeters', 'distanceKm',
+          'subtotal', 'deliveryFee', 'discount', 'total',
+          'status', 'paymentMethod', 'items', 'itemCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderNumber', 'orderBarcode', 'customerId', 'customerName', 'customerPhone',
+          'customerPurchaseNumber', 'district', 'landmark', 'deliveryNotes',
+          'lat', 'lng', 'accuracyMeters', 'distanceKm',
+          'subtotal', 'deliveryFee', 'discount', 'total',
+          'status', 'paymentMethod', 'items', 'itemCount', 'createdAt', 'updatedAt'
+        ])
+        && data.orderNumber is string && data.orderNumber.size() >= 3 && data.orderNumber.size() <= 40
+        && data.orderBarcode is string && data.orderBarcode.size() >= 4 && data.orderBarcode.size() <= 32 && data.orderBarcode.matches('^[0-9A-Za-z\\-]+$')
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
+        && data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 24
+        && isPositiveNumber(data.customerPurchaseNumber) && data.customerPurchaseNumber <= 100000
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 120
+        && data.landmark is string && data.landmark.size() <= 240
+        && data.deliveryNotes is string && data.deliveryNotes.size() <= 300
+        && isValidCoord(data.lat, -90, 90)
+        && isValidCoord(data.lng, -180, 180)
+        && isNonNegNumber(data.accuracyMeters) && data.accuracyMeters <= 100000
+        && isNonNegNumber(data.distanceKm) && data.distanceKm <= 1000
+        && isNonNegNumber(data.subtotal) && data.subtotal <= 100000000
+        && isNonNegNumber(data.deliveryFee) && data.deliveryFee <= 1000000
+        && isNonNegNumber(data.discount) && data.discount <= 10000000
+        && isNonNegNumber(data.total) && data.total <= 100000000
+        && data.status is string && data.status in ['pending', 'preparing', 'out_for_delivery', 'delivered', 'cancelled']
+        && data.paymentMethod is string && data.paymentMethod == 'cod'
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 30
+        && data.items[0] is map
+        && isPositiveNumber(data.itemCount) && data.itemCount <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------- Admins Lookup Collection ----------
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    // ---------- Public Roastery Catalog ----------
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // ---------- Store Location & Delivery Pricing ----------
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'store';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(settingId) && settingId == 'store'
+        && isValidStoreSettings(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(settingId) && settingId == 'store'
+        && isValidStoreSettings(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // ---------- Customer Profiles (PII Isolated) ----------
+    match /customers/{customerId} {
+      allow get: if isSignedIn() && isValidId(customerId) && (request.auth.uid == customerId || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.uid == request.auth.uid);
+
+      allow create: if isVerifiedUser() && isValidId(customerId) && isValidCustomer(incoming())
+        && (request.auth.uid == customerId || isAdmin())
+        && incoming().uid == customerId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().lastOrderAt == request.time;
+
+      allow update: if isVerifiedUser() && isValidId(customerId) && isValidCustomer(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            request.auth.uid == customerId && (
+              // Action 1: Update saved delivery address & contact details
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'name', 'phone', 'savedDistrict', 'savedLandmark', 'savedNotes',
+                'savedLat', 'savedLng', 'savedDistanceKm', 'savedAccuracyMeters', 'updatedAt'
+              ]) ||
+              // Action 2: Record new purchase atomically (increment count by 1)
+              (
+                incoming().purchaseCount == existing().purchaseCount + 1 &&
+                incoming().totalSpent >= existing().totalSpent &&
+                incoming().lastOrderAt == request.time &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'name', 'phone', 'purchaseCount', 'totalSpent',
+                  'savedDistrict', 'savedLandmark', 'savedNotes',
+                  'savedLat', 'savedLng', 'savedDistanceKm', 'savedAccuracyMeters',
+                  'lastOrderNumber', 'lastOrderAt', 'updatedAt'
+                ])
+              )
+            )
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(customerId);
+    }
+
+    // ---------- Customer Orders ----------
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().customerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.customerId == request.auth.uid);
+
+      allow create: if isVerifiedUser() && isValidId(orderId) && isValidOrder(incoming())
+        && (incoming().customerId == request.auth.uid || isAdmin())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() && isValidId(orderId) && isValidOrder(incoming())
+        && incoming().customerId == existing().customerId
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().orderBarcode == existing().orderBarcode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().customerId == request.auth.uid &&
+            existing().status == 'pending' &&
+            incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+  }
+}
